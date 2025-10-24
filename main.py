@@ -1,17 +1,21 @@
 from selenium import webdriver
 from selenium.webdriver.common.keys import Keys
 from selenium.webdriver.common.by import By
+from selenium.webdriver.firefox.options import Options
 import requests
 
 import asyncio
 import aiohttp
 from time import time
 
+import os
 
 
 
 async def init_driver():
-    driver = webdriver.Firefox()
+    options = Options()
+    options.add_argument("--headless")
+    driver = webdriver.Firefox(options=options)
 
     url = "https://2ch.org/a/"
     driver.get(url)
@@ -43,19 +47,23 @@ async def sort_by_type(all_media):
 
     for media in all_media:
         link = str(media.get_attribute("href"))
-        if link.split(".")[-1] == "webm" or link.split(".")[-1] == "mp4":
+        if link.split(".")[-1] in ["webm", "mp4", "mov", "avi"]:
             videos.append(media)
         else:
             images.append(media)
 
-    print(f"images: {len(images)}\n videos: {len(videos)}\n")
+    print(f"images: {len(images)}\nvideos: {len(videos)}\n")
     return images, videos
 
 
+counter = 0
 def write_image(data, name):
-    filename = f"saved/file-{name}"
+    global counter
+    counter += 1
+    filename = f"./saved/file-{name}"
     with open(filename, "wb") as file:
         file.write(data)
+        print(counter, filename, "was downloaded")
 
 async def fetch_content(url, session):
     async with session.get(url.get_attribute("href"), allow_redirects=True) as response:
@@ -89,12 +97,17 @@ async def main():
         driver, wish = await init_driver()
         all_media = await get_elements(driver, wish)
         images, videos = await sort_by_type(all_media)
+
+        if not os.path.exists("saved"):
+            os.makedirs("saved")
+
         await download_media(images, videos)
     except Exception as e:
         print(f"Error {e}")
     finally:
         if 'driver' in locals():
             driver.quit()
+            print("end")
 
 
 
