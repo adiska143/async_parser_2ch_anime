@@ -15,9 +15,19 @@ import os
 async def init_driver():
     options = Options()
     options.add_argument("--headless")
+    options.add_argument("--disable-gpu")
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    
+    options.set_preference("browser.cache.disk.enable", False)
+    options.set_preference("browser.cache.memory.enable", False)
+    options.set_preference("browser.cache.offline.enable", False)
+    options.set_preference("network.http.use-cache", False)
+    
     driver = webdriver.Firefox(options=options)
 
     url = "https://2ch.org/a/"
+    url = input("send 2ch url to download media from its page (default https://2ch.org/a/)\n")
     driver.get(url)
 
     wish = int(input("how many media from 2ch whould you download?\n"))
@@ -60,10 +70,10 @@ counter = 0
 def write_image(data, name):
     global counter
     counter += 1
-    filename = f"./saved/file-{name}"
-    with open(filename, "wb") as file:
+    filename = f"file-{counter}--{name}"
+    with open(f"./saved/{filename}", "wb") as file:
         file.write(data)
-        print(counter, filename, "was downloaded")
+        print(filename, "was downloaded")
 
 async def fetch_content(url, session):
     async with session.get(url.get_attribute("href"), allow_redirects=True) as response:
