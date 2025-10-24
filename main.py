@@ -4,6 +4,8 @@ from selenium.webdriver.common.by import By
 import requests
 
 import asyncio
+import aiohttp
+from time import time
 
 
 
@@ -41,13 +43,44 @@ async def sort_by_type(all_media):
 
     for media in all_media:
         link = str(media.get_attribute("href"))
-        if link.split(".")[-1] == "webm":
-            videos.append(link)
+        if link.split(".")[-1] == "webm" or link.split(".")[-1] == "mp4":
+            videos.append(media)
         else:
-            images.append(link)
+            images.append(media)
 
     print(f"images: {len(images)}\n videos: {len(videos)}\n")
     return images, videos
+
+
+def write_image(data, name):
+    filename = f"saved/file-{name}"
+    with open(filename, "wb") as file:
+        file.write(data)
+
+async def fetch_content(url, session):
+    async with session.get(url.get_attribute("href"), allow_redirects=True) as response:
+        data = await response.read()
+
+        name = str(url.get_attribute("href")).split("/")[-1]
+        write_image(data, name)
+
+async def download_media(images, videos):
+    download_type = input("download only images: -I\ndownlaod only videos: -V\ndownload both: -A\n")[1]
+
+    if download_type == "I": links = images
+    elif download_type == "V": links = videos
+    elif download_type == "A": links = images + videos
+    else: await download_media(images, videos)
+
+    tasks = []
+
+    async with aiohttp.ClientSession() as session:
+        for url in links:
+            task = asyncio.create_task(fetch_content(url, session))
+            tasks.append(task)
+
+
+        await asyncio.gather(*tasks)    
     
 
 
@@ -56,6 +89,7 @@ async def main():
         driver, wish = await init_driver()
         all_media = await get_elements(driver, wish)
         images, videos = await sort_by_type(all_media)
+        await download_media(images, videos)
     except Exception as e:
         print(f"Error {e}")
     finally:
